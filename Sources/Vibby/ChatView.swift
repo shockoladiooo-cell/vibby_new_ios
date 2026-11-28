@@ -1110,10 +1110,17 @@ struct Bubble: View {
 
     @ViewBuilder private var menu: some View {
         let cur = msg.raw.d("r").s(Api.shared.uid)
-        Picker("Реакция", selection: Binding(get: { cur }, set: { e in onReact(e) })) {
-            ForEach(kReactions, id: \.self) { e in Text(e).tag(e) }
+        if #available(iOS 17.0, *) {
+            Picker("Реакция", selection: Binding(get: { cur }, set: { e in onReact(e) })) {
+                ForEach(kReactions, id: \.self) { e in Text(e).tag(e) }
+            }
+            .pickerStyle(.palette)
+        } else {
+            // До iOS 17 нет палитры в меню — реакции обычными пунктами.
+            ForEach(kReactions, id: \.self) { e in
+                Button { onReact(e) } label: { Text(cur == e ? "\(e)  ✓" : e) }
+            }
         }
-        .pickerStyle(.palette)
         Button { onReply() } label: { Label("Ответить", systemImage: "arrowshape.turn.up.left") }
         if msg.type == "text" {
             Button { UIPasteboard.general.string = b.s("d") } label: { Label("Копировать", systemImage: "doc.on.doc") }
